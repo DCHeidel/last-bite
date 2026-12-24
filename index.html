@@ -119,7 +119,7 @@ button.card{justify-content:flex-start;min-height:118px}button.card .big{font-si
 <div id="stats"></div>
 <div class="foot"><button id="reroll"></button><button id="next" class="go"></button></div>
 </section>
-<section id="pause" class="screen"><div class="box"><h2>Paused</h2><p>Left thumb moves, right thumb looks around. Weapons fire on their own. Roll to pass through danger. When a bird takes off, get out of the ring before its shadow fills it. Pop condiment packets to heal and to blast nearby pests. Stand by a dip cup until it peels to win a weapon upgrade. When the dog at the edge rears back, run in toward the middle of the table: his swipe is shallow in the middle and deep on both sides. Ant giants burst into ants that steal crumbs, so squash them for a refund.<br>Keyboard: WASD, drag to look, Space to roll.</p><button id="snd"></button><button id="quit">Quit to menu</button><button id="res" class="go">Resume</button></div></section>
+<section id="pause" class="screen"><div class="box"><h2>Paused</h2><p>Left thumb moves, right thumb looks around. Weapons fire on their own. Roll to pass through danger. When a bird takes off, get out of the ring before its shadow fills it. Pop condiment packets to heal and to blast nearby pests. Stand by a dip cup until it peels to win a weapon upgrade. When the dog at the edge rears back, run in toward the middle of the table: he lunges to one side, then the other, deep at the sides and shallow in the middle. Ant giants burst into ants that steal crumbs, so squash them for a refund.<br>Keyboard: WASD, drag to look, Space to roll.</p><button id="snd"></button><button id="quit">Quit to menu</button><button id="res" class="go">Resume</button></div></section>
 <section id="over" class="screen"><div class="box"><h2 id="ot"></h2><p id="od"></p><button id="endless" class="go">Keep going, endless</button><button id="again" class="go">Play again</button></div></section>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -310,32 +310,41 @@ prop(shaker('#f8fbff','#c5d0d8'),-9,8,1,.95);prop(shaker('#4b4340','#c5d0d8'),10
 prop(bottle('#d11f16','#fff4dc'),-27.8,-27.8,1.4);prop(bottle('#ffc02e','#d11f16'),-24.2,-28.4,1.15);prop(apple,27.3,-27.3,1.7);prop(apple,23.6,-28.2,1.3);prop(bottle('#4f9a34','#fff4dc'),28.4,-23.6,1.2);prop(mug,27.4,27.2,1.7);prop(lemon,28.2,23.2,1.4);prop(shaker('#f8fbff','#c5d0d8'),23.2,28.2,1.3);prop(plate,-26.6,26.6,1);prop(bottle('#d11f16','#ffc02e'),-28.4,22,1.2);
 for(const[x,z,r]of[[-9,-28.7,X],[13,28.7,X],[-28.7,4,0]])prop([['b','#dfe7ec',[0,.12,0],[.45,.14,5]],['b','#dfe7ec',[0,.12,3],[1.1,.14,1]],...[-.4,0,.4].map(a=>['b','#dfe7ec',[a,.12,4],[.18,.14,1.6]])],x,z,1.3,0,r);
 
-/* the begging dog: peeks over the rim, rears back, then swipes a U shape there and back */
+/* the begging dog: peeks over the rim, rears back, then lunges onto the table twice, one side of the U at a time */
 // lick reach from the rim: shallow in the middle, deep at both ends
-const DW=8,LOCK=.5,reach=u=>6.3+4.7*Math.pow(Math.min(1,Math.abs(u)/DW),1.7),DR=10,WIND=1.3,SWP=.5,dog=new T.Group(),paws=new T.Group(),tongue=new T.Group();
-dog.add(model([['s','#c98a4b',[0,0,-.5],[1.5,1.35,1.4]],['s','#fff4e2',[0,.45,.35],[.42,1,.75]],['s','#fff4e2',[0,-.45,.95],[.85,.6,.9]],['s','#2c1512',[0,-.08,1.75],[.34,.25,.24]],['s','#8a2430',[0,-.85,1.1],[.55,.2,.6]],['s','#fff',[-.62,.38,.62],[.36,.42,.25]],['s','#fff',[.62,.38,.62],[.36,.42,.25]],['s','#1c0d0b',[-.58,.42,.8],[.22,.28,.14]],['s','#1c0d0b',[.58,.42,.8],[.22,.28,.14]],['q','#fff',[-.5,.54,.92],.08],['q','#fff',[.66,.54,.92],.08],['b','#7a4526',[-.62,.98,.6],[.55,.13,.2],[0,0,.4]],['b','#7a4526',[.62,.98,.6],[.55,.13,.2],[0,0,-.4]],['s','#7a4526',[-1.5,.1,-.4],[.4,1.15,.65],[0,0,-.25]],['s','#7a4526',[1.5,.1,-.4],[.4,1.15,.65],[0,0,.25]],['c','#e23b2e',[0,-1.5,-.8],[1.15,.35,1.15]],['s','#c98a4b',[0,-2.9,-1.1],[1.6,1.8,1.4]]],true));dog.scale.setScalar(1.75);
-paws.add(model([-1,1].flatMap(x=>[['s','#fff4e2',[x*2.9,.3,0],[.75,.45,1]],['c','#c98a4b',[x*2.9,-.6,-1],[.55,1.8,.55]],['b','#2c1512',[x*2.9-.22,.5,.85],[.07,.25,.2]],['b','#2c1512',[x*2.9+.22,.5,.85],[.07,.25,.2]]]),true));
-tongue.add(model([['c','#ff7f98',[0,0,DR/2-.4],[.85,DR-1,.2],[X,0,0]],['s','#ff7f98',[0,0,DR-.95],[.95,.2,.95]],['b','#e0586f',[0,.2,DR/2-.4],[.12,.05,DR-1.4]]],true));
-function strip(a,b){const p=[],ix=[],n=40;for(let i=0;i<=n;i++){const u=(i/n*2-1)*DW;p.push(u,0,a(u),u,0,b(u));if(i<n){const k=i*2;ix.push(k,k+1,k+2,k+2,k+1,k+3)}}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(ix);return g}
-const secMat=(c,o)=>new T.MeshBasicMaterial({color:c,transparent:true,opacity:o,side:T.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-6}),secM=new T.Group(),secA=new T.Mesh(strip(()=>0,reach),secMat('#ff9d97',.25)),secB=new T.Mesh(strip(u=>reach(u)-.22,reach),secMat('#ff7d78',.7));secM.add(secA,secB);secM.position.y=.03;scene.add(dog,paws,tongue,secM);
-let D;const resetDog=()=>{D={side:0,u:0,st:0,t:0,cd:3,up:0,dir:1,hit:null,x:0,rear:0,ps:0}};resetDog();
+const DW=8,LOCK=.5,reach=u=>6.3+4.7*Math.pow(Math.min(1,Math.abs(u)/DW),1.7),DR=10,WIND=1.3,CH=.82,HIT=.26,dog=new T.Group(),paws=new T.Group(),tongue=new T.Group();
+dog.add(model([['s','#c98a4b',[0,0,-.5],[1.5,1.35,1.4]],['s','#fff4e2',[0,.45,.35],[.42,1,.75]],['s','#fff4e2',[0,-.45,.95],[.85,.6,.9]],['s','#2c1512',[0,-.08,1.75],[.34,.25,.24]],['s','#8a2430',[0,-.78,1],[.6,.24,.66]],['s','#fff',[-.62,.38,.62],[.36,.42,.25]],['s','#fff',[.62,.38,.62],[.36,.42,.25]],['s','#1c0d0b',[-.58,.42,.8],[.22,.28,.14]],['s','#1c0d0b',[.58,.42,.8],[.22,.28,.14]],['q','#fff',[-.5,.54,.92],.08],['q','#fff',[.66,.54,.92],.08],['b','#7a4526',[-.62,.98,.6],[.55,.13,.2],[0,0,.4]],['b','#7a4526',[.62,.98,.6],[.55,.13,.2],[0,0,-.4]],['s','#7a4526',[-1.5,.1,-.4],[.4,1.15,.65],[0,0,-.25]],['s','#7a4526',[1.5,.1,-.4],[.4,1.15,.65],[0,0,.25]],['c','#e23b2e',[0,-1.5,-.8],[1.15,.35,1.15]],['s','#c98a4b',[0,-1.75,-2.7],[1.45,1.25,2.6],[-.42,0,0]]],true));dog.scale.setScalar(1.75);
+paws.add(model([-1,1].flatMap(x=>[['s','#fff4e2',[x*2.9,.3,0],[.75,.45,1]],['s','#c98a4b',[x*2.75,.1,-2.1],[.55,.45,2],[-.12,-x*.08,0]],['b','#2c1512',[x*2.9-.22,.5,.85],[.07,.25,.2]],['b','#2c1512',[x*2.9+.22,.5,.85],[.07,.25,.2]]]),true));
+tongue.add(model([['s','#ff7f98',[0,0,.55],[.36,.1,.85]],['b','#e0586f',[0,.09,.5],[.05,.03,1.1]]],true));tongue.position.set(0,-.78,1.15);
+const jaw=new T.Group();jaw.add(model([['s','#fff4e2',[0,-.2,.62],[.66,.2,.74]],['s','#8a2430',[0,-.08,.62],[.54,.14,.62]]],true));jaw.position.set(0,-.78,.45);dog.add(tongue,jaw);
+function strip(a,b,lo=-1,hi=1){const p=[],ix=[],n=40;for(let i=0;i<=n;i++){const u=(lo+(hi-lo)*i/n)*DW;p.push(u,0,a(u),u,0,b(u));if(i<n){const k=i*2;ix.push(k,k+1,k+2,k+2,k+1,k+3)}}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(ix);return g}
+const secMat=(c,o)=>new T.MeshBasicMaterial({color:c,transparent:true,opacity:o,side:T.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-6}),secM=new T.Group(),secA=[[-1,0],[0,1]].map(([a,b])=>new T.Mesh(strip(()=>0,reach,a,b),secMat('#ff9d97',.25))),secB=new T.Mesh(strip(u=>reach(u)-.22,reach),secMat('#ff7d78',.7));secM.add(...secA,secB);secM.position.y=.03;scene.add(dog,paws,secM);
+let D;const resetDog=()=>{D={side:0,u:0,st:0,t:0,cd:3,up:0,dir:1,hit:null,x:0,rear:0,ps:0,v:0,f:0,tn:0,done:0}};resetDog();
 const sideN=i=>[[0,1],[1,0],[0,-1],[-1,0]][i],dogAt=k=>{const[nx,nz]=sideN(D.side);return[nx*k+(nx?0:D.u),nz*k+(nz?0:D.u)]};
+const ease=q=>{q=clamp(q,0,1);return q*q*(3-2*q)},dogSide=()=>-D.dir*(D.ps?-1:1);
 function dogSim(dt){
  let sd=0,m=-1;for(let i=0;i<4;i++){const[a,b]=sideN(i),v=P.x*a+P.z*b;if(v>m+(i==D.side?-1.5:0)){m=v;sd=i}}
- const nx0=sideN(D.side)[0],tu=clamp((nx0?P.z:P.x)+(nx0?P.vz:P.vx)*.6,-18.5,18.5);D.t-=dt;D.cd-=dt;
- if(D.st==0){if(sd!=D.side){D.up-=dt*2.4;if(D.up<-1){D.side=sd;D.u=clamp(sideN(sd)[0]?P.z:P.x,-18.5,18.5)}}else{D.up=Math.min(0,D.up+dt*2.4);D.u+=clamp(tu-D.u,-9*dt,9*dt);
-   if(D.up==0&&D.cd<0&&H-m<7.4&&Math.abs(tu-D.u)<3&&!ended){D.st=1;D.t=WIND;D.ps=0;D.dir*=-1;tone('wf',300,170,.16,'sawtooth',.16,0);tone('wf2',330,160,.2,'sawtooth',.16,0,.2)}}}
- else if(D.st==1){D.up=Math.min(1,D.up+dt*3);D.rear=Math.min(1,D.rear+dt*1.5);if(D.t>LOCK){D.u+=clamp(tu-D.u,-10*dt,10*dt);const[a,b]=sideN(D.side),h=Math.atan2(-a,-b),v=P.vx*Math.cos(h)-P.vz*Math.sin(h);if(Math.abs(v)>1.5)D.dir=-Math.sign(v)}else if(D.t<.22)D.x+=(-DW*D.dir-D.x)*Math.min(1,dt*13);if(D.t<0){D.st=2;D.t=SWP;D.hit=new Set;shake=Math.max(shake,.22);SFX.boom();tone('lk',240,760,.45,'sine',.22,0)}}
- else if(D.st==2){D.rear=Math.max(-.6,D.rear-dt*14);const sg=D.ps?-1:1,q=1-D.t/SWP;D.x=(q*2-1)*DW*D.dir*sg;const[ox,oz]=dogAt(H),h=Math.atan2(-sideN(D.side)[0],-sideN(D.side)[1]),ax=Math.cos(h),az=-Math.sin(h),ix=Math.sin(h),iz=Math.cos(h),len=reach(D.x),
-   lick=o=>{const dx=o.x-ox,dz=o.z-oz,u=dx*ax+dz*az,v=dx*ix+dz*iz,m=(o.r||.4);if(Math.abs(u-D.x)>1.05+m||v>len+m*.4||D.hit.has(o))return false;D.hit.add(o);return true};
-  if(P.roll<=0&&P.inv<=0&&lick(P))hitP(5+W()*1.1);for(const e of E)if(!e.dead&&!e.under&&lick(e)){const s=D.dir*sg;hurt(e,(12+W()*7)*(1+Math.max(0,W()-8)*.15),{kx:ax*s*12,kz:az*s*12})}
-  if(D.t<0){if(!D.ps){D.ps=1;D.t=SWP;D.hit=new Set(D.hit.has(P)?[P]:[]);tone('lk2',760,260,.45,'sine',.2,0)}else{D.st=3;D.t=.8}}}
- else{D.rear*=Math.exp(-5*dt);D.x*=Math.exp(-6*dt);D.up=Math.max(0,D.up-dt*1.8);if(D.t<0&&D.up==0){D.st=0;D.cd=4;D.x=D.rear=0}}}
-function dogDraw(){const[nx,nz]=sideN(D.side),h=Math.atan2(-nx,-nz),k=Math.max(0,D.up),lo=Math.min(0,D.up),t=uT.value,re=Math.max(0,D.rear),sl=Math.max(0,-D.rear),ax=Math.cos(h),az=-Math.sin(h);
- // winds up tall and leaning back, then slams the head down for the swipe
- let[x,z]=dogAt(H+3.1-k*1.9+re*2.2-sl*1.2);dog.position.set(x+ax*D.x,.2+k*2.5+lo*6+re*4.2-sl*3.2+Math.sin(t*2.2)*.12+(D.st==1?Math.sin(t*38)*.07*re:0),z+az*D.x);dog.scale.setScalar(1.75*(1+re*.28));dog.rotation.set(-re*.62+sl*.35,h,D.st==0?Math.sin(t*1.1)*.14:D.st==2?-D.dir*(D.ps?-1:1)*.22:0,'YXZ');
- [x,z]=dogAt(H-.3);paws.position.set(x,lo*5+re*(.5+Math.abs(Math.sin(t*16))*.5),z);paws.rotation.y=h;secM.visible=D.st==1||D.st==2;if(secM.visible){[x,z]=dogAt(H);secM.position.x=x;secM.position.z=z;secM.rotation.y=h;secA.material.opacity=D.st==2?.2:D.t>LOCK?.13:.2+.1*Math.abs(Math.sin(t*14));secB.material.opacity=D.st==1&&D.t>LOCK?.3:.65}
- tongue.visible=D.st==2;if(D.st==2){[x,z]=dogAt(H);tongue.position.set(x+ax*D.x,.7,z+az*D.x);tongue.rotation.set(.04,h,0,'YXZ');tongue.scale.set(1.15,1.3,reach(D.x)/DR)}}
+ const nx0=sideN(D.side)[0],tu=clamp((nx0?P.z:P.x)+(nx0?P.vz:P.vx)*.6,-18.5,18.5),h=Math.atan2(-sideN(D.side)[0],-sideN(D.side)[1]),ax=Math.cos(h),az=-Math.sin(h),ix=Math.sin(h),iz=Math.cos(h);
+ const follow=max=>{D.v+=(clamp((tu-D.u)*3.5,-max,max)-D.v)*Math.min(1,dt*7);D.u+=D.v*dt};D.t-=dt;D.cd-=dt;
+ if(D.st==0){if(sd!=D.side){D.up-=dt*2.4;if(D.up<-1){D.side=sd;D.v=0;D.u=clamp(sideN(sd)[0]?P.z:P.x,-18.5,18.5)}}else{D.up=Math.min(0,D.up+dt*2.4);follow(8);
+   if(D.up==0&&D.cd<0&&H-m<7.4&&Math.abs(tu-D.u)<3&&!ended){D.st=1;D.t=WIND;D.ps=0;D.f=0;tone('wf',300,170,.16,'sawtooth',.16,0);tone('wf2',330,160,.2,'sawtooth',.16,0,.2)}}}
+ else if(D.st==1){D.up=Math.min(1,D.up+dt*3);D.rear=Math.min(1,D.rear+dt*1.6);
+  if(D.t>LOCK){follow(10);const v=P.vx*ax+P.vz*az;if(Math.abs(v)>1.5)D.dir=-Math.sign(v)}else D.v=0;
+  if(D.t<0){D.st=2;D.t=CH;D.done=0;D.hit=new Set}}
+ else if(D.st==2){const el=CH-D.t;D.rear*=Math.exp(-13*dt);D.f=el<HIT?ease(el/HIT):el<.46?1:1-ease((el-.46)/(CH-.46));D.x=dogSide()*4.4*D.f;
+  if(el>=HIT-.02&&el<HIT+.1){const[ox,oz]=dogAt(H),sg=dogSide();if(!D.done){D.done=1;shake=Math.max(shake,.25);SFX.boom();tone('ch',900,140,.09,'square',.14,0);tone('lk',300,700,.2,'sine',.16,0,.06);burst(ox+ax*D.x+ix*9,.3,oz+az*D.x+iz*9,10,1,.95,.9)}
+   const bite=o=>{const dx=o.x-ox,dz=o.z-oz,u=(dx*ax+dz*az)*sg,v=dx*ix+dz*iz,q=o.r||.4;if(u<-.7||u>DW+q*.5||v>reach(u)+q*.4||D.hit.has(o))return false;D.hit.add(o);return true};
+   if(P.roll<=0&&P.inv<=0&&bite(P))hitP(5+W()*1.1);for(const e of E)if(!e.dead&&!e.under&&bite(e))hurt(e,(12+W()*7)*(1+Math.max(0,W()-8)*.15),{kx:ix*13+ax*sg*5,kz:iz*13+az*sg*5})}
+  if(D.t<0){if(!D.ps){D.ps=1;D.t=CH;D.done=0}else{D.st=3;D.t=.8;D.f=D.x=0}}}
+ else{D.rear*=Math.exp(-5*dt);D.up=Math.max(0,D.up-dt*1.8);if(D.t<0&&D.up==0){D.st=0;D.cd=4;D.x=D.rear=D.f=D.v=0}}
+ const tn=D.st==1&&D.t<LOCK?dogSide()*.32:D.st==2?dogSide()*.2:0;D.tn+=(tn-D.tn)*Math.min(1,dt*9)}
+// head, body and paws share one position, so the whole dog lunges together
+function dogDraw(){const[nx,nz]=sideN(D.side),h=Math.atan2(-nx,-nz),k=Math.max(0,D.up),lo=Math.min(0,D.up),t=uT.value,re=D.rear,f=D.f,ax=Math.cos(h),az=-Math.sin(h),el=D.st==2?CH-D.t:9,hop=el<HIT?Math.sin(el/HIT*Math.PI):0,trot=Math.abs(Math.sin(D.u*1.3))*.22*Math.min(1,Math.abs(D.v)/3);
+ let[x,z]=dogAt(H+3.1-k*1.9+re*1.5-f*6.2);dog.position.set(x+ax*D.x,.2+k*2.5+lo*6+re*3.3+hop*1.7+trot+Math.sin(t*2)*.08,z+az*D.x);dog.scale.setScalar(1.75*(1+re*.12));dog.rotation.set(-re*.42+f*.16-hop*.2,h+D.tn,D.st==0?Math.sin(t*1.1)*.1:0,'YXZ');
+ [x,z]=dogAt(H-.3+re*.8-f*5.4);paws.position.set(x+ax*D.x,lo*5+re*1.9+hop*1.5+trot*.6,z+az*D.x);paws.rotation.set(-re*.35,h+D.tn*.5,0,'YXZ');
+ // jaw hangs open on the way in, snaps shut on the chomp, then a quick lick
+ const open=D.st==1?re*.45:el<HIT-.05?.75:el<HIT+.05?.05:el<.5?.3:0;jaw.rotation.x+=(open-jaw.rotation.x)*.5;tongue.visible=D.st==1&&re>.6||el>HIT+.04&&el<.56;tongue.rotation.set(D.st==1?.75:.42,D.st==1?0:Math.sin((el-HIT)*24)*.5,0);
+ secM.visible=D.st==1||D.st==2;if(secM.visible){[x,z]=dogAt(H);secM.position.x=x;secM.position.z=z;secM.rotation.y=h;const nxt=dogSide(),lk=D.st==2||D.t<LOCK;secA.forEach((q,i)=>{const mine=(i?1:-1)==nxt,gone=D.st==2&&(D.ps?!mine:mine&&el>HIT+.12);q.visible=!gone;q.material.opacity=mine&&lk?.3+.12*Math.abs(Math.sin(t*14)):.14});secB.material.opacity=lk?.6:.3}}
 
 /* dip cup: stand beside it while the lid peels, pests come running */
 const TR=3,tubG=new T.Group(),lidP=new T.Group();tubG.add(model([['v','#f4f7f8',[0,.55,0],[1.05,1.1,1.05]],['c','#fff',[0,1.1,0],[1.15,.09,1.15]],['c','#e2702e',[0,1.13,0],[.96,.07,.96]],['c','#e2702e',[0,.5,0],[.96,.4,.96]]],true),lidP);
