@@ -6,8 +6,8 @@ A 3D arena survivor game for phone and desktop browsers. Pick a food hero, survi
 
 | | Phone | Desktop |
 |---|---|---|
-| Move | Left thumb | WASD or arrow keys |
-| Look around | Right thumb | Drag the mouse |
+| Move | Left thumb | Click where you want to go (or hold), arrow keys or WASD |
+| Look around | Right thumb | Right-drag, or Q and E |
 | Roll | Roll button | Space |
 | Pause | Pause button | Esc or P |
 

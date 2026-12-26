@@ -67,6 +67,7 @@ button:disabled{opacity:.45}
 #pz::before{content:"";width:14px;height:18px;border:solid var(--ink);border-width:0 5px}
 #boss{position:absolute;top:104px;left:50%;transform:translateX(-50%);width:min(78vw,420px);display:none;text-align:center;font-size:14px}
 #boss span{-webkit-text-stroke:5px var(--ink);paint-order:stroke fill}#boss i{background:#9b4fd6}
+.tc{display:none}@media(pointer:coarse){.tc{display:inline}.ms{display:none}}
 #dash{position:absolute;right:max(22px,env(safe-area-inset-right,0px));bottom:max(34px,env(safe-area-inset-bottom,0px));width:84px;height:84px;border-radius:50%;pointer-events:auto;font-family:"Titan One",Nunito,sans-serif;font-weight:400;font-size:18px;background:conic-gradient(var(--gold) var(--p,100%),#b98d52 0);touch-action:none;padding:0}
 #toast{position:absolute;top:27%;left:0;right:0;text-align:center;font-size:clamp(28px,8vw,52px);opacity:0;transition:opacity .25s;-webkit-text-stroke:8px var(--ink);paint-order:stroke fill;padding:0 12px}
 #toast.on{opacity:1}
@@ -119,7 +120,7 @@ button.card{justify-content:flex-start;min-height:118px}button.card .big{font-si
 <div id="stats"></div>
 <div class="foot"><button id="reroll"></button><button id="next" class="go"></button></div>
 </section>
-<section id="pause" class="screen"><div class="box"><h2>Paused</h2><p>Left thumb moves, right thumb looks around. Weapons fire on their own. Roll to pass through danger. When a bird takes off, get out of the ring before its shadow fills it. Pop condiment packets to heal and to blast nearby pests. Stand by a dip cup until it peels to win a weapon upgrade. When the dog at the edge rears back, run in toward the middle of the table: he lunges to one side, then the other, deep at the sides and shallow in the middle. Ant giants burst into ants that steal crumbs, so squash them for a refund.<br>Keyboard: WASD, drag to look, Space to roll.</p><button id="snd"></button><button id="quit">Quit to menu</button><button id="res" class="go">Resume</button></div></section>
+<section id="pause" class="screen"><div class="box"><h2>Paused</h2><p><span class="tc">Left thumb moves, right thumb looks around.</span><span class="ms">Click where you want to go, or hold to follow the pointer. Arrow keys work too. Space rolls. Right-drag, or Q and E, to look around.</span><br>Weapons fire on their own. Roll to pass through danger. When a bird takes off, get out of the ring before its shadow fills it. Pop condiment packets to heal and to blast nearby pests. Stand by a dip cup until it peels to win a weapon upgrade. When the dog at the edge rears back, run in toward the middle of the table: he lunges to one side, then the other, deep at the sides and shallow in the middle. Ant giants burst into ants that steal crumbs, so squash them for a refund.</p><button id="snd"></button><button id="quit">Quit to menu</button><button id="res" class="go">Resume</button></div></section>
 <section id="over" class="screen"><div class="box"><h2 id="ot"></h2><p id="od"></p><button id="endless" class="go">Keep going, endless</button><button id="again" class="go">Play again</button></div></section>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -443,7 +444,7 @@ function clearField(){E=[];B=[];C=[];FXP=[];DEC=[];TEL=[];NUM=[];BOLT=[];RING=[]
 clearField();P={x:0,z:0,f:0,hp:1,vx:0,vz:0,inv:0,roll:0,rcd:0,mv:0,run:0};
 function startWave(){const w=run.wave;clearField();P={x:0,z:0,f:yaw,hp:maxHp(),vx:0,vz:0,inv:1,roll:0,rcd:0,mv:0,run:0,shell:st('shell'),bloom:1,reg:0};setHero(run.hero);setWeps();run.weps.forEach(x=>{x.cd=R()*.4;x.an=0;x.ang=null});
  const bw=bossAt(w);wT=bw?1e9:Math.min(20+5*(w-1),50);spT=.3;ended=false;endT=0;pkT=rnd(3,5);resetDog();TUB=null;tubT=!bw&&w>1&&(w==2||R()<.6)?rnd(3,7):1e9;if(bw)bw.forEach(k=>spawn(k,true));
- mode='play';show();P.treat=run.treat>0;if(P.treat){run.treat--;setTimeout(()=>mode=='play'&&toast('The dog is your friend!'),1500)}toast(bw?(w==LAST?'Final wave!':'Boss wave!'):'Wave '+w);J.x=J.y=0}
+ mode='play';show();P.treat=run.treat>0;if(P.treat){run.treat--;setTimeout(()=>mode=='play'&&toast('The dog is your friend!'),1500)}toast(bw?(w==LAST?'Final wave!':'Boss wave!'):'Wave '+w);J.x=J.y=0;halt();if(w==1&&!low)setTimeout(()=>mode=='play'&&toast('Click to move, Space to roll'),1600)}
 function xpNeed(){return 8+run.lvl*5+run.lvl*run.lvl*.8|0}
 const W=()=>run.wave;
 function spawn(t,far){let x,z,i=0;do{const a=R()*TAU,d=far?13:rnd(6.5,16);x=P.x+Math.sin(a)*d;z=P.z+Math.cos(a)*d}while((Math.abs(x)>A-1||Math.abs(z)>A-1||OBS.some(o=>Math.hypot(o.x-x,o.z-z)<o.r+1))&&++i<40);x=clamp(x,-A+1,A-1);z=clamp(z,-A+1,A-1);TEL.push({x,z,t:0,k:t})}
@@ -499,7 +500,7 @@ const wrng=d=>d.r*(1+st('rng')/100*(d.k=='mel'?.5:1)),wcd=(w,d)=>d.cd*TC[w.t]/Ma
 
 /* ---------- simulation step ---------- */
 function sim(dt){
- time+=dt;
+ time+=dt;steer(dt);
  // player
  const fx_=Math.sin(yaw),fz=Math.cos(yaw);let mx=fx_*J.y-fz*J.x,mz=fz*J.y+fx_*J.x;const ml=Math.hypot(mx,mz);if(ml>1){mx/=ml;mz/=ml}
  P.mv=Math.min(1,ml);
@@ -605,6 +606,7 @@ const V=new T.Vector3();
 function overlay(){g2.setTransform(dpr,0,0,dpr,0,0);g2.clearRect(0,0,vw,vh);if(mode!='play'&&mode!='over')return;g2.textAlign='center';g2.lineJoin='round';g2.strokeStyle='#2c1512';
  for(const q of NUM){V.set(q.x,q.y,q.z).project(cam);if(V.z>1)continue;const s=(q.b?25:17)*(q.t>.55?1.25:1);g2.font=`${s}px "Titan One",Nunito,sans-serif`;g2.globalAlpha=Math.min(1,q.t*4);g2.lineWidth=5;const x=(V.x+1)/2*vw,y=(1-V.y)/2*vh;g2.strokeText(q.s,x,y);g2.fillStyle=q.c;g2.fillText(q.s,x,y)}g2.globalAlpha=1;
  if(mode!='play')return;
+ if(goal){V.set(goal.x,.05,goal.z).project(cam);if(V.z<1){const x=(V.x+1)/2*vw,y=(1-V.y)/2*vh,p=Math.max(0,1-goal.t*5),q=13+p*16,k=Math.sin(pitch);g2.lineWidth=7;g2.beginPath();g2.ellipse(x,y,q,q*k,0,0,7);g2.stroke();g2.strokeStyle='#ffc02e';g2.lineWidth=3.5;g2.stroke();g2.fillStyle='#ffc02e';g2.beginPath();g2.ellipse(x,y,4,4*k,0,0,7);g2.fill();g2.strokeStyle='#2c1512'}}
  // danger arrows for pests you can't see
  let n=0;for(const e of E){if(n>9)break;if(e.d.pk||e.d.sm||e.under)continue;const l=Math.hypot(e.x-P.x,e.z-P.z);if(l>(e.d.boss?40:8))continue;V.set(e.x,.6,e.z).project(cam);if(V.z<1&&Math.abs(V.x)<1&&Math.abs(V.y)<1)continue;n++;
   const a=Math.atan2(e.x-P.x,e.z-P.z)-yaw,x=vw/2-Math.sin(a)*(vw/2-24),y=vh*.52-Math.cos(a)*(vh*.36),an=Math.atan2(-Math.cos(a),-Math.sin(a));g2.save();g2.translate(x,y);g2.rotate(an);const s=e.d.boss?17:l<4?14:10;g2.beginPath();g2.moveTo(s,0);g2.lineTo(-s*.7,-s*.9);g2.lineTo(-s*.3,0);g2.lineTo(-s*.7,s*.9);g2.closePath();g2.fillStyle=e.d.boss?'#b45cf0':'#ff4a35';g2.lineWidth=4;g2.stroke();g2.fill();g2.restore()}
@@ -614,15 +616,33 @@ function overlay(){g2.setTransform(dpr,0,0,dpr,0,0);g2.clearRect(0,0,vw,vh);if(m
 
 /* ---------- input ---------- */
 const J={x:0,y:0,id:null,bx:0,by:0},keys={};let look=null;
-fx.addEventListener('pointerdown',e=>{au();if(mode!='play')return;try{fx.setPointerCapture(e.pointerId)}catch(_){}if(e.pointerType!='mouse'&&J.id==null&&e.clientX<vw*.56){J.id=e.pointerId;J.bx=e.clientX;J.by=e.clientY;J.x=J.y=0}else look={id:e.pointerId,x:e.clientX,y:e.clientY}});
-fx.addEventListener('pointermove',e=>{if(e.pointerId===J.id){let x=(e.clientX-J.bx)/46,y=-(e.clientY-J.by)/46;const l=Math.hypot(x,y);if(l>1.35){J.bx+=(x/l)*(l-1.35)*46;J.by-=(y/l)*(l-1.35)*46}if(l>1){x/=l;y/=l}if(l<.14)x=y=0;J.x=x;J.y=y}else if(look&&e.pointerId==look.id){yaw-=(e.clientX-look.x)*.0075;pitch=clamp(pitch+(e.clientY-look.y)*.005,.6,1.35);look.x=e.clientX;look.y=e.clientY;}});
-const up=e=>{if(e.pointerId===J.id){J.id=null;J.x=J.y=0}if(look&&e.pointerId==look.id)look=null};fx.addEventListener('pointerup',up);fx.addEventListener('pointercancel',up);
-function kj(){if(J.id!=null)return;const k=(a,b)=>keys[a]||keys[b]?1:0;J.x=k('KeyD','ArrowRight')-k('KeyA','ArrowLeft');J.y=k('KeyW','ArrowUp')-k('KeyS','ArrowDown')}
+// mouse: click a spot to walk there, hold to keep following the pointer, right-drag to look around
+const M={x:0,y:0,l:0,r:0,on:0,t:-1e9,sx:0,sy:0},GV=new T.Vector3();let goal=null,hush=0;
+const kmv=()=>['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowLeft','ArrowDown','ArrowRight'].some(k=>keys[k]);
+function halt(){goal=null;M.on=0}
+function aim(){GV.set(M.x/vw*2-1,1-M.y/vh*2,.5).unproject(cam).sub(cam.position);const h=Math.hypot(GV.x,GV.z)||1,t=GV.y<-.01?Math.min(-cam.position.y/GV.y,90/h):90/h;let x=clamp(cam.position.x+GV.x*t,-A,A),z=clamp(cam.position.z+GV.z*t,-A,A);
+ for(const o of OBS){const dx=x-o.x,dz=z-o.z,l=Math.hypot(dx,dz)||.01,m=o.r+.7;if(l<m){x=clamp(o.x+dx/l*m,-A,A);z=clamp(o.z+dz/l*m,-A,A)}}
+ goal={x,z,t:goal&&M.on?goal.t:0,b:1e9,s:0}}
+function mouse(e){const l=e.buttons&1&&!e.ctrlKey?1:0,q=e.buttons&6||e.buttons&1&&e.ctrlKey?1:0;if(mode!='play'){M.l=l;M.r=0;M.on=0;return}
+ if(q&&M.r){yaw-=(e.clientX-M.x)*.0075;pitch=clamp(pitch+(e.clientY-M.y)*.005,.6,1.35)}M.r=q;M.x=e.clientX;M.y=e.clientY;
+ if(l&&!M.l){M.t=performance.now();M.sx=M.x;M.sy=M.y;if(!kmv()&&J.id==null){M.on=0;aim();M.on=1}}M.l=l;if(!l)M.on=0}
+// walks toward the clicked spot, bending around jars and mugs on the way
+function steer(dt){if(keys.KeyQ)yaw+=dt*2.2;if(keys.KeyE)yaw-=dt*2.2;if(M.on&&(performance.now()-M.t>200||Math.hypot(M.x-M.sx,M.y-M.sy)>8))aim();if(!goal)return;if(J.id!=null){halt();return}
+ goal.t+=dt;let dx=goal.x-P.x,dz=goal.z-P.z;const d=Math.hypot(dx,dz);if(d<goal.b-.05){goal.b=d;goal.s=0}else goal.s+=dt;if(d<.12||goal.s>2.5){J.x=J.y=0;if(!M.on)goal=null;return}dx/=d;dz/=d;
+ let hit=null,hd=1e9;for(const o of OBS){const wx=o.x-P.x,wz=o.z-P.z,al=wx*dx+wz*dz,c=dx*wz-dz*wx,l=Math.hypot(wx,wz);if(al>0&&al<d&&Math.abs(c)<o.r+.6&&l<hd){hd=l;hit=[wx/l,wz/l,Math.asin(Math.min(1,(o.r+.62)/l)),c]}}
+ if(hit){const a=hit[3]>0?-hit[2]:hit[2],c=Math.cos(a),n=Math.sin(a);dx=hit[0]*c-hit[1]*n;dz=hit[0]*n+hit[1]*c}
+ const v=hit?1:Math.min(1,d*.8+.05),a=Math.sin(yaw),b=Math.cos(yaw);J.y=(dx*a+dz*b)*v;J.x=(dz*a-dx*b)*v}
+fx.addEventListener('pointerdown',e=>{au();if(mode!='play')return;try{fx.setPointerCapture(e.pointerId)}catch(_){}if(e.pointerType=='mouse')mouse(e);else if(J.id==null&&e.clientX<vw*.56){J.id=e.pointerId;J.bx=e.clientX;J.by=e.clientY;J.x=J.y=0}else look={id:e.pointerId,x:e.clientX,y:e.clientY}});
+fx.addEventListener('pointermove',e=>{if(e.pointerType=='mouse')mouse(e);else if(e.pointerId===J.id){let x=(e.clientX-J.bx)/46,y=-(e.clientY-J.by)/46;const l=Math.hypot(x,y);if(l>1.35){J.bx+=(x/l)*(l-1.35)*46;J.by-=(y/l)*(l-1.35)*46}if(l>1){x/=l;y/=l}if(l<.14)x=y=0;J.x=x;J.y=y}else if(look&&e.pointerId==look.id){yaw-=(e.clientX-look.x)*.0075;pitch=clamp(pitch+(e.clientY-look.y)*.005,.6,1.35);look.x=e.clientX;look.y=e.clientY;}});
+const up=e=>{if(e.pointerType=='mouse'){M.l=M.r=M.on=0;return}if(e.pointerId===J.id){J.id=null;J.x=J.y=0}if(look&&e.pointerId==look.id)look=null};fx.addEventListener('pointerup',up);fx.addEventListener('pointercancel',up);fx.addEventListener('contextmenu',e=>e.preventDefault());
+// a wave can end mid-click, so stray clicks don't pick a card or buy something
+document.addEventListener('click',e=>{if(performance.now()<hush){e.stopPropagation();e.preventDefault()}},true);
+function kj(){if(J.id!=null)return;const k=(a,b)=>keys[a]||keys[b]?1:0;J.x=k('KeyD','ArrowRight')-k('KeyA','ArrowLeft');J.y=k('KeyW','ArrowUp')-k('KeyS','ArrowDown');if(J.x||J.y)halt()}
 addEventListener('keydown',e=>{if(mode!='play'&&e.code!='Escape')return;if(e.code=='Escape'||e.code=='KeyP'){pause();return}keys[e.code]=1;if(e.code=='Space')roll();if(/Arrow|Space/.test(e.code))e.preventDefault();kj()});addEventListener('keyup',e=>{keys[e.code]=0;kj()});
 function rollCd(){return st('roll')?1.1:2.2}
 function roll(){if(mode!='play'||P.rcd>0)return;let x=Math.sin(P.f),z=Math.cos(P.f);if(Math.hypot(J.x,J.y)>.1){const a=Math.sin(yaw),b=Math.cos(yaw);x=a*J.y-b*J.x;z=b*J.y+a*J.x;const l=Math.hypot(x,z);x/=l;z/=l}P.f=Math.atan2(x,z);P.rx=x;P.rz=z;P.roll=.3;P.rcd=rollCd();P.sc=new Set;SFX.roll()}
 $('dash').addEventListener('pointerdown',e=>{e.preventDefault();au();roll()});
-function pause(){if(mode=='play'){mode='pause';J.id=null;J.x=J.y=0;look=null;for(const k in keys)keys[k]=0;show('pause')}else if(mode=='pause'){mode='play';show()}}
+function pause(){if(mode=='play'){mode='pause';halt();J.id=null;J.x=J.y=0;look=null;for(const k in keys)keys[k]=0;show('pause')}else if(mode=='pause'){mode='play';show()}}
 $('pz').onclick=pause;$('res').onclick=pause;document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode=='play')pause()});
 $('quit').onclick=()=>toMenu();
 const sndT=()=>$('snd').textContent=muted?'Sound is off':'Sound is on';sndT();$('snd').onclick=()=>{muted=!muted;au();if(mg)mg.gain.value=muted?0:.5;try{localStorage[KEY+'mute']=muted?1:0}catch(e){}sndT()};
@@ -630,7 +650,7 @@ const sndT=()=>$('snd').textContent=muted?'Sound is off':'Sound is on';sndT();$(
 /* ---------- screens ---------- */
 const seenT={};function toastS(s){if(!seenT[s+W()]){seenT[s+W()]=1;toast(s)}}
 let tt;function toast(s){$('toast').textContent=s;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),1300)}
-function show(id){for(const s of document.querySelectorAll('.screen'))s.classList.toggle('on',s.id==id);$('hud').classList.toggle('on',mode=='play'||mode=='pause')}
+function show(id){if(id&&id!='pause'&&performance.now()-M.t<700)hush=performance.now()+650;for(const s of document.querySelectorAll('.screen'))s.classList.toggle('on',s.id==id);$('hud').classList.toggle('on',mode=='play'||mode=='pause')}
 let saved=null,best=0,wins={};try{wins=JSON.parse(localStorage[KEY+'wins']||'{}')}catch(e){}
 const OTHERS=Object.keys(HEROES).filter(k=>!HEROES[k].lock),nWon=()=>OTHERS.filter(k=>wins[k]).length,locked=k=>!DEV&&!!HEROES[k].lock&&(HEROES[k].lock=='all'?nWon()<OTHERS.length:!wins[HEROES[k].lock]),ORDER=[...OTHERS,'wing','nugget','burger','onion'];
 try{best=+localStorage[KEY+'best']||0;saved=JSON.parse(localStorage[KEY+'run']||'null')}catch(e){}
@@ -704,7 +724,7 @@ early.then(async()=>{await Promise.all(PESTS.slice(7).map(k=>loadPest(k).then(re
 let going=false;async function whenReady(k,go){if(going)return;going=true;const b=$('start'),t=b.textContent,w=setTimeout(()=>b.textContent='Loading',150);await Promise.race([Promise.all([needHD(k),early]),new Promise(y=>setTimeout(y,12000))]);clearTimeout(w);b.textContent=t;going=false;if(mode=='menu')go()}
 function boot(d){if(d&&d.run&&!saved)saved=d.run;toMenu();requestAnimationFrame(loop)}
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
-window.LB={PRDY,FILES,HDbad,get rig(){return rig},get heroK(){return heroK},heroG,EN,PSWAP,pestLook,PESTS,HD,needHD,hdIcon,HEROES,locked,endWave,spawn,power,antBurst,dogAt,get TUB(){return TUB},dropTub,packet,hitP,wins,get D(){return D},get g(){return{run,P,E,B,C,mode,wT,ended,boss,best}},J,sim,draw,decay,hud,newRun,buy,merge,pairOf,reroll,rrCost,startWave,fill,roll,setYaw:v=>yaw=v,stop(){window.requestAnimationFrame=()=>0},tick(dt){uT.value+=dt;if(mode=='play')sim(dt);decay(dt)}};
+window.LB={PRDY,FILES,HDbad,get rig(){return rig},get heroK(){return heroK},heroG,EN,PSWAP,pestLook,PESTS,HD,needHD,hdIcon,HEROES,locked,endWave,spawn,power,antBurst,dogAt,get TUB(){return TUB},dropTub,packet,hitP,wins,get D(){return D},get g(){return{run,P,E,B,C,mode,wT,ended,boss,best}},J,M,OBS,steer,get goal(){return goal},cam,sim,draw,decay,hud,newRun,buy,merge,pairOf,reroll,rrCost,startWave,fill,roll,setYaw:v=>yaw=v,stop(){window.requestAnimationFrame=()=>0},tick(dt){uT.value+=dt;if(mode=='play')sim(dt);decay(dt)}};
 }
 </script>
 </body>
