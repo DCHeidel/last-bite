@@ -398,16 +398,17 @@ const wG=new T.Group();scene.add(wG);const WM={};let wMesh=[];
 const matK=new T.MeshBasicMaterial({color:'#4a2a22'});
 /* sculpted heroes from Blender: geometry, colour and bump files in assets/. Until they load, or if they can't, the simple model is used */
 const HD={},HDq={};let hdOn=true;
-const needHD=k=>HDq[k]||(HDq[k]=loadHD(k).then(()=>{const old=Object.keys(HD).filter(x=>x!=k&&x!=heroK&&!(run&&run.hero==x));while(old.length>2){const x=old.shift(),h=HD[x];h.mat.map.dispose();h.mat.normalMap.dispose();h.mat.dispose();for(const p in h.parts)h.parts[p].g.dispose();delete HD[x];delete HDq[x]}if(mode=='menu'?heroK==k:run&&run.hero==k&&mode!='over')setHero(k,mode=='menu'&&locked(k))}).catch(()=>{}));
+const HDbad={},needHD=k=>HDq[k]||(HDq[k]=loadHD(k).then(()=>{const old=Object.keys(HD).filter(x=>x!=k&&x!=heroK&&!(run&&run.hero==x));while(old.length>3){const x=old.shift(),h=HD[x];h.mat.map.dispose();h.mat.normalMap.dispose();h.mat.dispose();for(const p in h.parts)h.parts[p].g.dispose();delete HD[x];delete HDq[x]}if(mode=='menu'?heroK==k:run&&run.hero==k&&mode!='over')setHero(k,mode=='menu'&&locked(k))}).catch(()=>{HDbad[k]=1;delete HDq[k];if(mode=='menu'?heroK==k:run&&run.hero==k)setHero(k,mode=='menu'&&locked(k))}));
+const FILES={},getFile=u=>FILES[u]||(FILES[u]=fetch(u).then(r=>{if(!r.ok)throw 0;return r.blob()}).catch(e=>{delete FILES[u];throw e})),heroFiles=k=>Promise.all(['.bin','_color.jpg','_normal.jpg'].map(x=>getFile('assets/'+k+x)));
 // reads one exported model: its parts, plus colour (and bump) textures
-async function readModel(f,bump){const res=await fetch(f+'.bin');if(!res.ok)throw 0;const b=await res.arrayBuffer(),n=new DataView(b).getUint32(0,true),meta=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n))),o=4+n;
- const tx=u=>new Promise((y,x)=>new T.TextureLoader().load(u,t=>{t.flipY=false;t.anisotropy=bump?8:4;y(t)},undefined,x)),[map,normalMap]=await Promise.all([tx(f+'_color.jpg'),bump?tx(f+'_normal.jpg'):null]),parts={};
+async function readModel(f,bump){const b=await(await getFile(f+'.bin')).arrayBuffer(),n=new DataView(b).getUint32(0,true),meta=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n))),o=4+n;
+ const tx=async u=>{const o=URL.createObjectURL(await getFile(u));try{return await new Promise((y,x)=>new T.TextureLoader().load(o,t=>{t.flipY=false;t.anisotropy=bump?8:4;y(t)},undefined,x))}finally{URL.revokeObjectURL(o)}},[map,normalMap]=await Promise.all([tx(f+'_color.jpg'),bump?tx(f+'_normal.jpg'):null]),parts={};
  for(const m of meta){const g=new T.BufferGeometry(),fl=(A,at,c,q)=>Float32Array.from(new A(b,o+at,m.v*c),x=>x*q),set=(nm,a,c)=>g.setAttribute(nm,new T.BufferAttribute(a,c));set('position',fl(Int16Array,m.pos,3,m.q),3);set('normal',fl(Int8Array,m.nor,3,1/127),3);set('sn',fl(Int8Array,m.out,3,1/127),3);set('uv',fl(Uint16Array,m.uv,2,1/65535),2);set('sw',new Float32Array(m.v),1);g.setIndex(new T.BufferAttribute(new Uint16Array(b.slice(o+m.idx,o+m.idx+m.i*2)),1));parts[m.name]={g,at:m.at}}
  return{map,normalMap,parts}}
 const heroMat=q=>new T.MeshPhongMaterial({map:q.map,normalMap:q.normalMap,shininess:26,specular:0x2a2118,emissive:0x2e2418,emissiveMap:q.map,side:T.DoubleSide});
 async function loadHD(k){const q=await readModel('assets/'+k,true);HD[k]={mat:heroMat(q),parts:q.parts}}
 /* sculpted pests: one mesh per kind, with legs and wings marked for the shared walk and flap */
-const PSWAP=[],matOp=inject(new T.MeshBasicMaterial({color:0x2c1512,side:T.BackSide}),'0.034'),matOa=inject(new T.MeshBasicMaterial({color:0x2c1512,side:T.BackSide}),'0.016');
+const PRDY={},PSWAP=[],matOp=inject(new T.MeshBasicMaterial({color:0x2c1512,side:T.BackSide}),'0.034'),matOa=inject(new T.MeshBasicMaterial({color:0x2c1512,side:T.BackSide}),'0.016');
 function joinParts(parts,names){const sw={legA:1,legB:-1,wing:3},A={position:[3,[]],normal:[3,[]],sn:[3,[]],uv:[2,[]],sw:[1,[]]},ix=[];let base=0;for(const n of names){const p=parts[n];if(!p)continue;const c=p.g.attributes.position.count;for(const a in A)if(a!='sw')A[a][1].push(p.g.attributes[a].array);A.sw[1].push(new Float32Array(c).fill(sw[n]||0));for(const i of p.g.index.array)ix.push(base+i);base+=c}
  const g=new T.BufferGeometry();for(const a in A){const L=A[a][1],t=new Float32Array(L.reduce((x,y)=>x+y.length,0));let o=0;for(const x of L){t.set(x,o);o+=x.length}g.setAttribute(a,new T.BufferAttribute(t,A[a][0]))}g.setIndex(ix);return g}
 function pestLook(on){for(const f of PSWAP)f(on)}
@@ -416,7 +417,9 @@ async function loadPest(k){const q=await readModel('assets/'+k,false),mat=inject
 async function loadDog(){const q=await readModel('assets/dog',true),mat=heroMat(q),mk=(n,s=1)=>{const G=new T.Group(),m=new T.Mesh(q.parts[n].g,mat);m.castShadow=true;G.add(m,new T.Mesh(q.parts[n].g,matOh));G.scale.setScalar(s);return G},b=[dog.children[0],tongue.children[0],jaw.children[0],paws.children[0]],h=[mk('body'),mk('tongue'),mk('jaw'),mk('paws',1.75)],own=[dog,tongue,jaw,paws];h.forEach((x,i)=>own[i].add(x));const f=on=>b.forEach((x,i)=>{x.visible=!on;h[i].visible=on});PSWAP.push(f);f(hdOn)}
 function hdRig(k,lk){const h=HD[k],mk=n=>{const p=h.parts[n],G=new T.Group(),m=new T.Mesh(p.g,lk?matK:h.mat);m.castShadow=true;G.add(m,new T.Mesh(p.g,matOh));G.position.set(...p.at);return G};return{body:mk('body'),L:mk('legL'),Q:mk('legR'),a:new T.Group(),b:new T.Group()}}
 const matOh=inject(new T.MeshBasicMaterial({color:0x2c1512,side:T.BackSide}),'0.022');
-function setHero(k,lk){heroG.clear();if(HD[k]&&hdOn){rig=hdRig(k,lk);heroG.add(rig.body,rig.L,rig.Q);return}if(hdOn)needHD(k);
+const noRig=()=>({body:new T.Group(),L:new T.Group(),Q:new T.Group(),a:new T.Group(),b:new T.Group()});
+function setHero(k,lk){if(hdOn&&!HD[k]&&!HDbad[k]){needHD(k);if(!rig||mode!='menu'){heroG.clear();rig=noRig()}return}
+ heroG.clear();if(HD[k]&&hdOn){rig=hdRig(k,lk);heroG.add(rig.body,rig.L,rig.Q);return}
  const h=HEROES[k],body=model(h.m,true,k=='waffle');if(lk)body.children[0].material=matK;const limb=(co,l,foot)=>{const g=model([['c',co,[0,-l/2,0],[.09,l,.09]],['s',foot,[0,-l,.06],[.17,.13,.23]]],true);return g};
  const L=limb('#2c1512',.38,'#e23b2e'),Q=limb('#2c1512',.38,'#e23b2e'),a=limb('#2c1512',.42,'#fff'),b=limb('#2c1512',.42,'#fff');L.position.set(-.27,.5,0);Q.position.set(.27,.5,0);a.position.set(-.68,1.25,0);b.position.set(.68,1.25,0);a.rotation.z=-.7;b.rotation.z=.7;
  body.position.y=.18;capeMat.color.set(h.cape);cape.position.set(0,1.5,-.5);heroG.add(body,L,Q,cape);rig={body,L,Q,a,b}}
@@ -567,7 +570,7 @@ function decay(dt){for(const p of FXP){p.t-=dt;p.vy-=14*dt;p.x+=p.vx*dt;p.y=Math
 
 /* ---------- drawing ---------- */
 function draw(dt){
- for(const e of E){const p=EP[e.k],gr=Math.min(1,e.age*5),sq=e.hit>0?.88:1,bob=Math.abs(Math.sin(uT.value*15+e.x))*.07,ch=(e.d.ai=='charge'||e.d.ai=='boss')&&e.st==1;
+ for(const e of E){if(mode=='menu'&&!PRDY[e.k])continue;const p=EP[e.k],gr=Math.min(1,e.age*5),sq=e.hit>0?.88:1,bob=Math.abs(Math.sin(uT.value*15+e.x))*.07,ch=(e.d.ai=='charge'||e.d.ai=='boss')&&e.st==1;
   let y=bob*e.sc;if(e.d.fly)y=(e.y||0)+(e.d.pk?0:y);else if(e.under)y=-1.5*e.sc+(e.st==1?.25:0);dm.position.set(e.x+(ch?rnd(-.06,.06):0),y,e.z);dm.rotation.set(e.spin||0,e.f,Math.sin(uT.value*11+e.z)*.06);if(e.d.fly){const k=e.d.pk?0:(e.y||0)*.55;dm.position.x-=Math.sin(e.f)*k;dm.position.z-=Math.cos(e.f)*k;if(e.st==12)dm.rotation.x=.55;if(e.st==13)dm.rotation.z=Math.sin(uT.value*20)*.12;if(e.d.pk){dm.rotation.x=e.y>0?e.y*.25:-.22;dm.rotation.z=e.hit>0?rnd(-.2,.2):.08}}if(e.spin&&e.st!=2)e.spin=0;if(e.spin){dm.position.y=.82*e.sc-.82*e.sc*Math.cos(e.spin);dm.position.x-=Math.sin(e.f)*.82*e.sc*Math.sin(e.spin);dm.position.z-=Math.cos(e.f)*.82*e.sc*Math.sin(e.spin)}
   const pf=e.d.pk?1+(1-e.hp/e.max)*.4:1;dm.scale.set(e.sc/sq*pf,e.sc*gr*sq*pf,e.sc/sq*(e.d.pk?pf*pf:1));
   if(e.hit>0)p.put(3.5,3.5,3.5);else if(ch&&uT.value*12%2<1)p.put(1.8,.6,.5);else if(e.burn>0)p.put(1.35,.75,.5);else if(e.slow>0)p.put(.6,1,1.6);else if(e.el)p.put(1.25,.7,1.45);else p.put(1,1,1);
@@ -637,8 +640,8 @@ function toMenu(){mode='menu';clearField();TUB=null;tubT=1e9;P={x:0,z:0,f:0,hp:1
  $('best').textContent=best?`Best run: wave ${best}`:`${LAST} waves of pests. One hungry table.`;$('cont').hidden=!saved;if(saved)$('cont').textContent='Continue wave '+saved.wave;$('start').disabled=false;show('menu');chips()}
 function chips(){$('chips').innerHTML=ORDER.map(k=>`<button data-k="${k}" aria-label="${HEROES[k].n}" class="${wins[k]?'won':''} ${locked(k)?'lk':''}" aria-pressed="${k==heroK}"><img alt="" src="${IMG[k]}"></button>`).join('');const h=HEROES[heroK];$('hname').textContent=h.n;$('hperk').textContent=h.p+' Starts with '+WPN[h.w].n+(h.w2?' and '+WPN[h.w2].n:'')+'.';const lk=locked(heroK);$('start').disabled=lk;$('start').textContent=lk?'Locked':'Start';if(lk){$('hname').textContent='Secret hero';$('hperk').textContent=heroK=='burger'?`Beat wave ${LAST} with the first ${OTHERS.length} heroes to unlock. ${nWon()} of ${OTHERS.length} done.`:locked(HEROES[heroK].lock)?`Unlock the other secret hero first, then beat wave ${LAST} with them.`:`Beat wave ${LAST} with ${HEROES[HEROES[heroK].lock].n} to unlock.`}}
 $('chips').onclick=e=>{const b=e.target.closest('button');if(b){heroK=b.dataset.k;au();SFX.cr();setHero(heroK,locked(heroK));chips()}};
-$('start').onclick=()=>{if(locked(heroK))return;au();yaw=0;pitch=.98;store(null);newRun(heroK,DEV?+$('dvw').value:1)};
-$('cont').onclick=()=>{au();yaw=0;run=JSON.parse(JSON.stringify(saved));heroK=run.hero;if(run.wave<=LAST)run.won=0;openShop(true)};
+$('start').onclick=()=>{if(locked(heroK))return;au();const k=heroK;whenReady(k,()=>{yaw=0;pitch=.98;store(null);newRun(k,DEV?+$('dvw').value:1)})};
+$('cont').onclick=()=>{au();whenReady(saved.hero,()=>{yaw=0;run=JSON.parse(JSON.stringify(saved));heroK=run.hero;if(run.wave<=LAST)run.won=0;openShop(true)})};
 $('again').onclick=()=>toMenu();$('endless').onclick=()=>nextStep();
 const fin=r=>r.map(([k,v])=>`<li class="${v<0?'neg':''}">${sfmt(k,v)}</li>`).join('');
 function waveDone(){bestSave();run.cr+=st('har');if(run.wave==LAST&&!run.won){run.won=1;const was=nWon(),had=wins[run.hero];wins[run.hero]=1;try{localStorage[KEY+'wins']=JSON.stringify(wins)}catch(e){}const n=nWon(),un=n==OTHERS.length?(was<n?' Patty Royale is unlocked!':''):` ${n} of ${OTHERS.length} heroes have won. Win with all of them to unlock Patty Royale.`,nx=had?null:Object.values(HEROES).find(h=>h.lock==run.hero),on=nx?` ${nx.n} is unlocked!`:'';mode='won';SFX.win();$('ot').textContent='Table saved!';$('od').textContent=`${HEROES[run.hero].n} beat all ${LAST} waves and squashed ${run.kills} pests. Leftovers for everyone.${on}${OTHERS.includes(run.hero)?un:''}`;$('endless').hidden=false;show('over');return}nextStep()}
@@ -692,12 +695,16 @@ function loop(now){requestAnimationFrame(loop);const raw=(now-last)/1000;last=no
  uT.value+=dt;if(mode=='play'){const n=dt>.025?2:1;for(let i=0;i<n&&mode=='play';i++)sim(dt/n);music(dt);if(mode=='play')hud()}decay(dt);if(mode=='play'||mode=='over'||mode=='menu')draw(dt);
  if(raw<.5){acc+=raw;if(++fr==70){const a=acc/70;if(a>.026&&q>.5){q-=.17;size()}else if(a<.0175&&q<1&&a>.004&&!loop.d){}acc=fr=0}}}
 try{window.claude?.hot?.snapshot(()=>({run:saved}))}catch(e){}
-for(const k in HEROES){const i=new Image;i.onload=()=>{IMG[k]=i.src;if(mode=='menu')chips()};i.src='assets/'+k+'_icon.png'}
+const OLDI={...IMG};for(const k in HEROES){IMG[k]='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';const i=new Image;i.onload=()=>{IMG[k]=i.src;if(mode=='menu')chips()};i.onerror=()=>{IMG[k]=OLDI[k];if(mode=='menu')chips()};i.src='assets/'+k+'_icon.png'}
 const PESTS=['mouse','rat','roach','squirrel','hamster','pigeon','gull','mole','ant','antman','king','count','coon'];
-(async()=>{await loadDog().catch(()=>{});for(const k of PESTS)await loadPest(k).catch(()=>{})})();
+// first the hero on screen, then the pests side by side, then the other heroes quietly in the background
+const ready=k=>()=>{PRDY[k]=1},early=(async()=>{await needHD(heroK);await Promise.all([loadDog().catch(()=>{}),...PESTS.slice(0,7).map(k=>loadPest(k).then(ready(k),ready(k)))])})();
+early.then(async()=>{await Promise.all(PESTS.slice(7).map(k=>loadPest(k).then(ready(k),ready(k))));for(const k of ORDER)await heroFiles(k).catch(()=>{})});
+// starting a run waits for the models it opens with, but never for long
+let going=false;async function whenReady(k,go){if(going)return;going=true;const b=$('start'),t=b.textContent,w=setTimeout(()=>b.textContent='Loading',150);await Promise.race([Promise.all([needHD(k),early]),new Promise(y=>setTimeout(y,12000))]);clearTimeout(w);b.textContent=t;going=false;if(mode=='menu')go()}
 function boot(d){if(d&&d.run&&!saved)saved=d.run;toMenu();requestAnimationFrame(loop)}
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
-window.LB={heroG,EN,PSWAP,pestLook,PESTS,HD,needHD,hdIcon,HEROES,locked,endWave,spawn,power,antBurst,dogAt,get TUB(){return TUB},dropTub,packet,hitP,wins,get D(){return D},get g(){return{run,P,E,B,C,mode,wT,ended,boss,best}},J,sim,draw,decay,hud,newRun,buy,merge,pairOf,reroll,rrCost,startWave,fill,roll,setYaw:v=>yaw=v,stop(){window.requestAnimationFrame=()=>0},tick(dt){uT.value+=dt;if(mode=='play')sim(dt);decay(dt)}};
+window.LB={PRDY,FILES,HDbad,get rig(){return rig},get heroK(){return heroK},heroG,EN,PSWAP,pestLook,PESTS,HD,needHD,hdIcon,HEROES,locked,endWave,spawn,power,antBurst,dogAt,get TUB(){return TUB},dropTub,packet,hitP,wins,get D(){return D},get g(){return{run,P,E,B,C,mode,wT,ended,boss,best}},J,sim,draw,decay,hud,newRun,buy,merge,pairOf,reroll,rrCost,startWave,fill,roll,setYaw:v=>yaw=v,stop(){window.requestAnimationFrame=()=>0},tick(dt){uT.value+=dt;if(mode=='play')sim(dt);decay(dt)}};
 }
 </script>
 </body>
